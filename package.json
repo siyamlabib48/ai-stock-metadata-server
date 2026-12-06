@@ -1,0 +1,1 @@
+{"dependencies":{"express":"^4.19.2"},"description":"AI Stock Metadata Generator — server version with server-side Gemini proxy and a server-enforced free limit. Generates safe Adobe Stock CSV metadata.","engines":{"node":">=18"},"license":"MIT","main":"server.js","name":"ai-stock-metadata-server","scripts":{"start":"node server.js"},"type":"commonjs","version":"1.0.0"}

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Stock Metadata Generator — Safe Adobe Stock CSV</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">M</div>
+    <div>
+      <h1>AI Stock Metadata Generator</h1>
+      <p>Safe Adobe Stock CSV — titles, keywords &amp; categories</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span id="quotaBadge" class="quota">Free: … of 10 left</span>
+    <button id="tourBtn" class="btn btn-ghost" type="button">Guided Tour</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ======================= Sidebar: key + settings ======================= -->
+  <aside class="panel sidebar">
+    <h2>Your own key <span class="opt">(optional)</span></h2>
+    <p class="hint">
+      Free generations use the site's server key — <strong id="quotaText">10 free per visitor</strong>.
+      When they run out, add your own <strong>free</strong> Gemini key from Google AI Studio.
+      Your key is saved <strong>only in your browser</strong> and is never sent to this server.
+    </p>
+    <label class="field-label" for="ownKeyInput">Gemini API key</label>
+    <div class="key-row">
+      <input id="ownKeyInput" type="password" placeholder="Paste your Gemini key" autocomplete="off">
+      <button id="toggleKeyBtn" class="btn btn-small" type="button">Show</button>
+    </div>
+    <div class="row">
+      <button id="saveKeyBtn" class="btn btn-accent" type="button">Save key</button>
+      <button id="removeKeyBtn" class="btn btn-ghost" type="button">Remove</button>
+    </div>
+    <p id="keyStatus" class="status"></p>
+    <p class="hint"><a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Get a free key from Google AI Studio →</a></p>
+
+    <hr>
+
+    <h2>Settings</h2>
+    <label class="field-label" for="kwCount">Keywords per image: <span id="kwCountOut">35</span></label>
+    <input id="kwCount" type="range" min="10" max="50" step="5" value="35">
+
+    <hr>
+
+    <h2>Safety rules (always on)</h2>
+    <ul class="rules">
+      <li>No brand or trademark names</li>
+      <li>No artist names or style references</li>
+      <li>No real people or celebrities by name</li>
+      <li>No copyrighted characters</li>
+      <li>No real news events</li>
+      <li>No camera / technical jargon</li>
+      <li>Title max 70 characters, no commas</li>
+      <li>Max 50 keywords — first 5 = main subject</li>
+    </ul>
+    <p class="hint">Every result is passed through a safety blocklist and checked again in each card's Safety Audit before you download.</p>
+  </aside>
+
+  <!-- ============================ Main column ============================ -->
+  <section class="maincol">
+
+    <div id="drop" class="drop">
+      <p class="drop-title">Drag &amp; drop images here</p>
+      <p class="hint">JPG, PNG, WEBP or GIF — one file or a whole batch</p>
+      <div class="row center">
+        <button id="singleBtn" class="btn btn-accent" type="button">Upload Single File</button>
+        <button id="batchBtn" class="btn" type="button">Upload Batch — Multiple Files</button>
+        <button id="demoBtn" class="btn btn-ghost" type="button">Load Demo Batch</button>
+      </div>
+      <input id="fileSingle" type="file" accept="image/*" hidden>
+      <input id="fileBatch" type="file" accept="image/*" multiple hidden>
+    </div>
+
+    <div class="row spread">
+      <h2 class="section-title">Your files <span id="fileCount" class="muted"></span></h2>
+      <div class="row">
+        <button id="generateAllBtn" class="btn btn-accent" type="button">Generate All</button>
+        <button id="clearBtn" class="btn btn-ghost" type="button">Clear</button>
+      </div>
+    </div>
+    <p id="progress" class="status"></p>
+
+    <div id="queue" class="queue">
+      <p class="empty">No files yet. Upload an image to start.</p>
+    </div>
+
+    <div class="panel csv-panel">
+      <div class="row spread">
+        <h2>Adobe Stock CSV</h2>
+        <div class="row">
+          <button id="copyCsvBtn" class="btn" type="button">Copy CSV</button>
+          <button id="batchCsvBtn" class="btn btn-accent" type="button">Download Batch CSV (All Files)</button>
+        </div>
+      </div>
+      <p class="hint">Format: Filename, Title, Keywords, Category, Releases — exactly as Adobe Stock expects.</p>
+      <pre id="csvPreview" class="csv-preview">Filename,Title,Keywords,Category,Releases</pre>
+    </div>
+
+    <div class="panel">
+      <h2>How to use</h2>
+      <ol class="howto">
+        <li><strong>Free first:</strong> you get 10 free generations on the site's server key — the badge at the top shows how many are left.</li>
+        <li><strong>Your own key:</strong> when the free ones run out (or anytime), paste your free Google AI Studio key on the left. It stays in your browser and does not use the free quota.</li>
+        <li><strong>Upload:</strong> a single file, or a whole batch at once.</li>
+        <li><strong>Generate:</strong> one card at a time, or Generate All.</li>
+        <li><strong>Check the Safety Audit</strong> on each card, edit anything you like.</li>
+        <li><strong>Download:</strong> one file's CSV from its card, or the full batch CSV. Then tick “Created using generative AI tools” in the Adobe portal when you submit.</li>
+      </ol>
+    </div>
+
+  </section>
+</main>
+
+<footer class="footer">AI Stock Metadata Generator — Safe Adobe Stock CSV</footer>
+
+<!-- ============================ Guided tour ============================ -->
+<div id="tourOverlay" class="tour-overlay" hidden>
+  <div class="tour-card">
+    <p id="tourStep" class="tour-step"></p>
+    <h3 id="tourTitle"></h3>
+    <p id="tourBody"></p>
+    <div class="row spread">
+      <button id="tourSkip" class="btn btn-ghost" type="button">Skip tour</button>
+      <div class="row">
+        <button id="tourBack" class="btn" type="button">Back</button>
+        <button id="tourNext" class="btn btn-accent" type="button">Next</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

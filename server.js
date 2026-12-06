@@ -1,0 +1,138 @@
+'use strict';
+
+/**
+ * AI Stock Metadata Generator — server version.
+ *
+ * One Node + Express server:
+ *  - serves the frontend from /public
+ *  - POST /api/generate  → server-side Gemini proxy (server key, free limit)
+ *  - GET  /api/usage     → { used, limit, remaining } for the current visitor
+ *
+ * The server's Gemini key lives ONLY in the GEMINI_API_KEY env var.
+ * It is never sent to the browser and never logged.
+ */
+
+require('./lib/loadEnv')(); // tiny .env loader (no dependency needed)
+
+const path = require('path');
+const crypto = require('crypto');
+const express = require('express');
+
+const { createUsageStore } = require('./lib/usage');
+const { generateMetadata } = require('./lib/gemini');
+
+const PORT = parseInt(process.env.PORT, 10) || 3000;
+const FREE_LIMIT = parseInt(process.env.FREE_LIMIT, 10) || 10;
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
+
+const usage = createUsageStore(process.env.DATA_FILE);
+
+const app = express();
+app.disable('x-powered-by');
+app.use(express.json({ limit: '20mb' })); // images arrive as base64 JSON
+app.use(express.static(path.join(__dirname, 'public')));
+
+/** Parse a cookie header into a plain object. */
+function parseCookies(req) {
+  const out = {};
+  const header = req.headers.cookie || '';
+  for (const part of header.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx > -1) out[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
+  }
+  return out;
+}
+
+/**
+ * Visitor identity: a random UUID in an httpOnly cookie.
+ * The client can never set the usage count — it only ever holds this id,
+ * and the count itself lives in the server-side data file.
+ */
+function visitorId(req, res) {
+  const cookies = parseCookies(req);
+  let id = cookies.smg_vid;
+  if (!id || !/^[a-f0-9-]{36}$/i.test(id)) {
+    id = crypto.randomUUID();
+    res.cookie('smg_vid', id, {
+      httpOnly: true,
+      sameSite: 'lax',
+      maxAge: 1000 * 60 * 60 * 24 * 365, // 1 year
+      // secure: enable automatically when behind HTTPS (e.g. Render)
+      secure: req.headers['x-forwarded-proto'] === 'https',
+    });
+  }
+  return id;
+}
+
+function usagePayload(id) {
+  const used = usage.getCount(id);
+  return { used, limit: FREE_LIMIT, remaining: Math.max(FREE_LIMIT - used, 0) };
+}
+
+// ---------------------------------------------------------------- usage ----
+app.get('/api/usage', (req, res) => {
+  const id = visitorId(req, res);
+  res.json(usagePayload(id));
+});
+
+// ------------------------------------------------------------- generate ----
+app.post('/api/generate', async (req, res) => {
+  const id = visitorId(req, res);
+
+  if (!GEMINI_API_KEY) {
+    return res.status(503).json({
+      error: 'Server key not configured. The site owner needs to set GEMINI_API_KEY on the server. You can still add your own free Gemini key in the page and generate without the free quota.',
+    });
+  }
+
+  const { imageBase64, mimeType, keywordCount } = req.body || {};
+  if (!imageBase64 || typeof imageBase64 !== 'string') {
+    return res.status(400).json({ error: 'Missing image data.' });
+  }
+  if (!mimeType || !/^image\/(jpeg|png|webp|gif)$/i.test(mimeType)) {
+    return res.status(400).json({ error: 'Unsupported image type. Use JPG, PNG, WEBP or GIF.' });
+  }
+  // Rough size guard: ~14 MB of base64 ≈ 10 MB image.
+  if (imageBase64.length > 14_000_000) {
+    return res.status(413).json({ error: 'Image is too large. Please use a file under 10 MB.' });
+  }
+
+  // Free-limit check happens BEFORE the AI call so failed/blocked
+  // requests never burn the visitor's quota or the owner's key.
+  if (usage.getCount(id) >= FREE_LIMIT) {
+    return res.status(429).json({
+      error: `Free limit reached (${FREE_LIMIT} of ${FREE_LIMIT} used). Add your own free Gemini key from Google AI Studio in the "Your own key" box to keep generating — your key stays in your browser only.`,
+      usage: usagePayload(id),
+    });
+  }
+
+  try {
+    const result = await generateMetadata({
+      imageBase64,
+      mimeType,
+      keywordCount,
+      apiKey: GEMINI_API_KEY,
+      model: GEMINI_MODEL,
+    });
+    // Count ONLY successful free generations.
+    usage.increment(id);
+    return res.json({ ...result, source: 'free-server', usage: usagePayload(id) });
+  } catch (err) {
+    return res.status(502).json({ error: err.message || 'Generation failed. Please try again.' });
+  }
+});
+
+// SPA fallback: any non-API route serves the single page.
+app.get('*', (req, res, next) => {
+  if (req.path.startsWith('/api/')) return next();
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+app.listen(PORT, () => {
+  console.log(`AI Stock Metadata Generator running on port ${PORT}`);
+  console.log(`Free limit: ${FREE_LIMIT} per visitor | Model: ${GEMINI_MODEL}`);
+  console.log(GEMINI_API_KEY
+    ? 'Server Gemini key: configured'
+    : 'Server Gemini key: NOT configured (free generation disabled, own-key mode still works)');
+});

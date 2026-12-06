@@ -1,0 +1,18 @@
+# Render blueprint — https://render.com/docs/blueprint-spec
+# Deploy: Render Dashboard → New → Blueprint → connect this repo.
+# Then set GEMINI_API_KEY in the service's Environment tab (sync: false
+# means Render will ask you for the value; it is never stored in this repo).
+services:
+  - type: web
+    name: ai-stock-metadata-generator
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.0-flash
+      - key: FREE_LIMIT
+        value: "10"
