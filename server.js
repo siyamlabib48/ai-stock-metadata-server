@@ -23,7 +23,7 @@ const { generateMetadata } = require('./lib/gemini');
 
 const PORT = parseInt(process.env.PORT, 10) || 3000;
 const FREE_LIMIT = parseInt(process.env.FREE_LIMIT, 10) || 10;
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 
 const usage = createUsageStore(process.env.DATA_FILE);
