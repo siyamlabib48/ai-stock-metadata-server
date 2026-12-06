@@ -73,7 +73,7 @@ Without a key the site still loads and own-key mode works; the free
 1. Render Dashboard → **New → Web Service** → connect the repo.
 2. Build command: `npm install` — Start command: `npm start`.
 3. Environment tab → add `GEMINI_API_KEY` (your key),
-   `GEMINI_MODEL=gemini-2.5-flash-lite`, `FREE_LIMIT=10`.
+   `GEMINI_MODEL=gemini-flash-latest`, `FREE_LIMIT=10`.
 4. Deploy and share the URL.
 
 > **Note about the free Render plan:** the disk is ephemeral, so
@@ -88,7 +88,7 @@ Without a key the site still loads and own-key mode works; the free
 | Variable         | Default           | What it does                                  |
 |------------------|-------------------|-----------------------------------------------|
 | `GEMINI_API_KEY` | *(empty)*         | Your server-side Gemini key. Keep it secret.  |
-| `GEMINI_MODEL`   | `gemini-2.5-flash-lite`| Model used for free server generations.       |
+| `GEMINI_MODEL`   | `gemini-flash-latest`| Model used for free server generations.       |
 | `PORT`           | `3000`            | Port to listen on (Render sets this for you). |
 | `FREE_LIMIT`     | `10`              | Free generations per visitor.                 |
 | `DATA_FILE`      | `./data/usage.json` | Where usage counts are stored.              |
