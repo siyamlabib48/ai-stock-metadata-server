@@ -31,6 +31,23 @@ const usage = createUsageStore(process.env.DATA_FILE);
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '20mb' })); // images arrive as base64 JSON
+
+// CORS: the frontend may also be hosted on GitHub Pages, calling this
+// API cross-origin with the visitor cookie. Only that origin is allowed.
+const ALLOWED_ORIGINS = (process.env.CORS_ORIGIN || 'https://siyamlabib48.github.io')
+  .split(',').map((s) => s.trim()).filter(Boolean);
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && ALLOWED_ORIGINS.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Vary', 'Origin');
+    if (req.method === 'OPTIONS') return res.sendStatus(204);
+  }
+  next();
+});
 app.use(express.static(path.join(__dirname, 'public')));
 
 /** Parse a cookie header into a plain object. */
@@ -54,12 +71,14 @@ function visitorId(req, res) {
   let id = cookies.smg_vid;
   if (!id || !/^[a-f0-9-]{36}$/i.test(id)) {
     id = crypto.randomUUID();
+    const isHttps = req.headers['x-forwarded-proto'] === 'https' || req.secure;
     res.cookie('smg_vid', id, {
       httpOnly: true,
-      sameSite: 'lax',
+      // Cross-site (GitHub Pages → this API) needs SameSite=None + Secure;
+      // plain local HTTP keeps Lax so local testing still works.
+      sameSite: isHttps ? 'none' : 'lax',
       maxAge: 1000 * 60 * 60 * 24 * 365, // 1 year
-      // secure: enable automatically when behind HTTPS (e.g. Render)
-      secure: req.headers['x-forwarded-proto'] === 'https',
+      secure: isHttps,
     });
   }
   return id;

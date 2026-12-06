@@ -90,9 +90,15 @@ function ownKey() {
 }
 
 // ------------------------------------------------------------ usage --------
+// When the frontend is hosted on GitHub Pages, the API lives on the
+// Codespace backend — call it cross-origin (with the visitor cookie).
+const API_BASE = location.hostname.endsWith('github.io')
+  ? 'https://vigilant-waffle-gxpw9jq9wr793vr99-4000.app.github.dev'
+  : '';
+
 async function refreshUsage() {
   try {
-    const res = await fetch('/api/usage');
+    const res = await fetch(API_BASE + '/api/usage', { credentials: 'include' });
     if (res.ok) usage = await res.json();
   } catch { /* server unreachable — keep last known values */ }
   els.quotaBadge.textContent = ownKey()
@@ -167,7 +173,8 @@ async function generateWithOwnKey(item, key) {
 // ------------------------------------------------ generation: free -------
 async function generateWithFreeServer(item) {
   const { base64, mimeType } = await prepareImage(item.file);
-  const res = await fetch('/api/generate', {
+  const res = await fetch(API_BASE + '/api/generate', {
+    credentials: 'include',
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
