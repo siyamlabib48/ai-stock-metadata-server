@@ -297,6 +297,13 @@ function addFiles(fileList) {
 
 $('singleBtn').addEventListener('click', () => $('fileSingle').click());
 $('batchBtn').addEventListener('click', () => $('fileBatch').click());
+// Clicking anywhere on the upload box opens the file picker
+// (the batch picker — it also accepts a single file). Buttons keep
+// their own behaviour.
+els.drop.addEventListener('click', (e) => {
+  if (e.target.closest('button')) return;
+  $('fileBatch').click();
+});
 $('fileSingle').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
 $('fileBatch').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
 
