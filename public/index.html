@@ -4,125 +4,283 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI Stock Metadata Generator — Safe Adobe Stock CSV</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%230d9488' d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="app">
 
-<header class="topbar">
-  <div class="brand">
-    <div class="logo">M</div>
-    <div>
-      <h1>AI Stock Metadata Generator</h1>
-      <p>Safe Adobe Stock CSV — titles, keywords &amp; categories</p>
+  <!-- ============ SIDEBAR / CONFIGURATION ============ -->
+  <aside class="sidebar" aria-label="Configuration">
+    <div class="side-label">♥ Gemini Key</div>
+
+    <div class="side-card">
+      <h2>Your own key <span class="opt">(optional)</span></h2>
+      <p class="hint">
+        Free generations use the site's server key — <strong id="quotaText">10 free per visitor</strong>.
+        When they run out, add your own <strong>free</strong> Gemini key from Google AI Studio.
+        Your key is saved <strong>only in your browser</strong> and is never sent to this server.
+      </p>
+      <label class="field-label" for="ownKeyInput">Gemini API key</label>
+      <div class="key-row">
+        <input id="ownKeyInput" type="password" placeholder="Paste your Gemini key" autocomplete="off" spellcheck="false">
+        <button id="toggleKeyBtn" class="btn btn-ghost btn-sm" type="button">Show</button>
+      </div>
+      <div class="key-row">
+        <button id="saveKeyBtn" class="btn btn-accent btn-sm" type="button">Save key</button>
+        <button id="removeKeyBtn" class="btn btn-ghost btn-sm" type="button">Remove</button>
+      </div>
+      <p id="keyStatus" class="status"></p>
+      <p class="hint"><a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Get a free key from Google AI Studio →</a></p>
     </div>
-  </div>
-  <div class="top-actions">
-    <span id="quotaBadge" class="quota">Free: … of 10 left</span>
-    <button id="tourBtn" class="btn btn-ghost" type="button">Guided Tour</button>
-  </div>
-</header>
 
-<main class="layout">
+    <div class="side-label">⚙ Configuration</div>
 
-  <!-- ======================= Sidebar: key + settings ======================= -->
-  <aside class="panel sidebar">
-    <h2>Your own key <span class="opt">(optional)</span></h2>
-    <p class="hint">
-      Free generations use the site's server key — <strong id="quotaText">10 free per visitor</strong>.
-      When they run out, add your own <strong>free</strong> Gemini key from Google AI Studio.
-      Your key is saved <strong>only in your browser</strong> and is never sent to this server.
-    </p>
-    <label class="field-label" for="ownKeyInput">Gemini API key</label>
-    <div class="key-row">
-      <input id="ownKeyInput" type="password" placeholder="Paste your Gemini key" autocomplete="off">
-      <button id="toggleKeyBtn" class="btn btn-small" type="button">Show</button>
+    <div class="side-card">
+      <div class="range-head"><span>Keywords per image</span><output id="kwCountOut">35</output></div>
+      <input id="kwCount" type="range" min="10" max="50" step="5" value="35" aria-label="Keywords per image">
+      <p class="hint">Adobe Stock supports a maximum of 50 keywords. The first 5 are weighted most heavily — they are always your core subject terms.</p>
     </div>
-    <div class="row">
-      <button id="saveKeyBtn" class="btn btn-accent" type="button">Save key</button>
-      <button id="removeKeyBtn" class="btn btn-ghost" type="button">Remove</button>
+
+    <div class="side-card">
+      <div class="row"><span class="t">🛡 SAFETY SHIELD</span><span class="pill-auto">ALWAYS ON</span></div>
+      <p>Every title and keyword is scanned before export. Banned brands, artist names, celebrities and copyrighted characters are blocked automatically.</p>
+      <ul class="rule-list">
+        <li>No brand or trademark names</li>
+        <li>No artist names or style references</li>
+        <li>No real people or celebrities by name</li>
+        <li>No copyrighted characters</li>
+        <li>No real news events</li>
+        <li>No camera / technical jargon</li>
+        <li>Title max 70 characters, no commas</li>
+        <li>Max 50 keywords — first 5 = main subject</li>
+      </ul>
+      <p>Every result is checked again in each card's Safety Audit before you download.</p>
     </div>
-    <p id="keyStatus" class="status"></p>
-    <p class="hint"><a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Get a free key from Google AI Studio →</a></p>
 
-    <hr>
-
-    <h2>Settings</h2>
-    <label class="field-label" for="kwCount">Keywords per image: <span id="kwCountOut">35</span></label>
-    <input id="kwCount" type="range" min="10" max="50" step="5" value="35">
-
-    <hr>
-
-    <h2>Safety rules (always on)</h2>
-    <ul class="rules">
-      <li>No brand or trademark names</li>
-      <li>No artist names or style references</li>
-      <li>No real people or celebrities by name</li>
-      <li>No copyrighted characters</li>
-      <li>No real news events</li>
-      <li>No camera / technical jargon</li>
-      <li>Title max 70 characters, no commas</li>
-      <li>Max 50 keywords — first 5 = main subject</li>
-    </ul>
-    <p class="hint">Every result is passed through a safety blocklist and checked again in each card's Safety Audit before you download.</p>
+    <button class="btn btn-accent btn-block" id="demoBtn" type="button">＋ Load Demo Batch (3 files)</button>
   </aside>
 
-  <!-- ============================ Main column ============================ -->
-  <section class="maincol">
+  <!-- ============ MAIN ============ -->
+  <div class="main">
+    <div class="wrap">
 
-    <div id="drop" class="drop">
-      <p class="drop-title">Drag &amp; drop images here</p>
-      <p class="hint">JPG, PNG, WEBP or GIF — one file or a whole batch</p>
-      <div class="row center">
-        <button id="singleBtn" class="btn btn-accent" type="button">Upload Single File</button>
-        <button id="batchBtn" class="btn" type="button">Upload Batch — Multiple Files</button>
-        <button id="demoBtn" class="btn btn-ghost" type="button">Load Demo Batch</button>
-      </div>
-      <input id="fileSingle" type="file" accept="image/*" hidden>
-      <input id="fileBatch" type="file" accept="image/*" multiple hidden>
-    </div>
-
-    <div class="row spread">
-      <h2 class="section-title">Your files <span id="fileCount" class="muted"></span></h2>
-      <div class="row">
-        <button id="generateAllBtn" class="btn btn-accent" type="button">Generate All</button>
-        <button id="clearBtn" class="btn btn-ghost" type="button">Clear</button>
-      </div>
-    </div>
-    <p id="progress" class="status"></p>
-
-    <div id="queue" class="queue">
-      <p class="empty">No files yet. Upload an image to start.</p>
-    </div>
-
-    <div class="panel csv-panel">
-      <div class="row spread">
-        <h2>Adobe Stock CSV</h2>
-        <div class="row">
-          <button id="copyCsvBtn" class="btn" type="button">Copy CSV</button>
-          <button id="batchCsvBtn" class="btn btn-accent" type="button">Download Batch CSV (All Files)</button>
+      <div class="topbar">
+        <div class="brand">
+          <span class="mark" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span>
+          <span><b>stockmeta<wbr>.generator</b><small>SAFE ADOBE STOCK CSV</small></span>
+        </div>
+        <nav class="topnav" aria-label="Sections">
+          <a href="#workspace">Generator</a>
+          <a href="#safety">Safety Rules</a>
+          <a href="#guidelines">Guidelines</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <div class="top-actions">
+          <span id="quotaBadge" class="pill-btn safe">Free: … of 10 left</span>
+          <button class="pill-btn" id="tourBtn" type="button">♥ Guided Tour</button>
+          <a class="pill-btn hot" href="#csvPanel">⬇ Export CSV</a>
         </div>
       </div>
-      <p class="hint">Format: Filename, Title, Keywords, Category, Releases — exactly as Adobe Stock expects.</p>
-      <pre id="csvPreview" class="csv-preview">Filename,Title,Keywords,Category,Releases</pre>
+
+      <header class="hero">
+        <h1>Free AI Stock Metadata Generator for <span class="hl">Adobe Stock</span></h1>
+        <p>One simple flow, nothing to configure twice: upload your AI images, press Generate, download the safe CSV. Your first 10 generations are free on the site's server key — every image is read automatically. After that, add your own free Gemini key once; it stays saved in your browser.</p>
+        <div class="badges">
+          <span class="badge g">♥ FIRST 10 GENERATIONS FREE</span>
+          <span class="badge b">♥ SAFETY-SHIELD SCANNED</span>
+          <span class="badge p">♥ ADOBE CSV FORMAT</span>
+          <span class="badge a">♥ SINGLE + BATCH UPLOAD &amp; DOWNLOAD</span>
+        </div>
+      </header>
+
+      <!-- ===== Upload workspace ===== -->
+      <section class="workspace" id="workspace" aria-label="Upload workspace">
+        <p class="hint" style="margin:0 0 12px">Adobe Stock template active: <b>Filename, Title, Keywords, Category, Releases</b> — exactly five columns, keywords double-quoted.</p>
+
+        <div id="drop" class="drop">
+          <div class="up-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg> UPLOAD WORKSPACE</div>
+          <div class="formats" aria-hidden="true">
+            <span class="fmt"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8fa3c4" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>JPG</span>
+            <span class="fmt"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8fa3c4" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>PNG</span>
+            <span class="fmt"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8fa3c4" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>WEBP</span>
+            <span class="fmt"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8fa3c4" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>GIF</span>
+          </div>
+          <div class="sup"><b>Supported:</b> JPG, PNG, WEBP, GIF</div>
+          <div class="sub">Drag one file or a whole batch here, or use the buttons below — <b>Single</b> picks one file, <b>Batch</b> picks many at once. Previews stay in your browser — when you generate, each image is read for you by Gemini: the site's server key covers your first 10 generations, then your own saved key takes over.</div>
+          <div class="drop-btns">
+            <button id="singleBtn" class="btn btn-ghost btn-sm" type="button">＋ Upload Single File</button>
+            <button id="batchBtn" class="btn btn-accent btn-sm" type="button">＋ Upload Batch — Multiple Files</button>
+          </div>
+          <input id="fileSingle" type="file" accept="image/*" hidden>
+          <input id="fileBatch" type="file" accept="image/*" multiple hidden>
+        </div>
+
+        <div class="ws-actions">
+          <button id="generateAllBtn" class="btn btn-accent" type="button">✦ Generate Safe Metadata for All</button>
+          <button id="clearBtn" class="btn btn-ghost" type="button">Clear Queue</button>
+        </div>
+
+        <div class="quota" aria-label="Queue status">
+          <div class="qrow"><span><span class="qt">QUEUE STATUS</span><br><b>Adobe filename limit: 30 characters</b></span><span>Tick “Created using generative AI tools” in the Adobe portal for every AI file</span></div>
+          <p id="progress" class="status"></p>
+        </div>
+      </section>
+
+      <!-- ===== Queue / results ===== -->
+      <div class="queue-head">
+        <h2>Your Files &amp; Metadata <span id="fileCount" class="muted"></span></h2>
+        <span class="sp"></span>
+        <span class="hint">Each card has its own Generate, Safety Audit and single-file CSV download</span>
+      </div>
+      <div id="queue" class="queue">
+        <p class="empty">No files yet. Upload an image to start.</p>
+      </div>
+
+      <!-- ===== CSV export ===== -->
+      <section id="csvPanel" aria-label="CSV export">
+        <div class="queue-head" style="margin-top:30px"><h2>Adobe Stock CSV Export</h2><span class="sp"></span><span class="hint">Batch CSV holds every generated row — or download a single file's row from its own card</span></div>
+        <div class="csv-panel">
+          <div class="csv-head">
+            <b>adobe-stock-metadata.csv</b>
+            <span class="sp"></span>
+            <button id="copyCsvBtn" class="btn btn-ghost btn-sm" type="button">Copy CSV</button>
+            <button id="batchCsvBtn" class="btn btn-green btn-sm" type="button">⬇ Download Batch CSV (All Files)</button>
+          </div>
+          <pre id="csvPreview">Filename,Title,Keywords,Category,Releases</pre>
+        </div>
+        <div class="note"><b>Before you upload to Adobe:</b> tick the <b>“Created using generative AI tools”</b> checkbox in the contributor portal for every AI-generated file, and leave the Releases column empty unless you hold a real, signed model or property release. Never invent a release name — a fake release is itself a policy violation.</div>
+      </section>
+
+      <!-- ===== Safety rules ===== -->
+      <section class="block" id="safety">
+        <div class="sec-head">
+          <div class="badges" style="margin:0 0 14px"><span class="badge" style="color:var(--red);background:var(--red-bg);border-color:transparent">⛔ BAN-PREVENTION RULES</span><span class="badge b">ENFORCED ON EVERY ROW</span></div>
+          <h2>The Five Rules That Protect Your Account</h2>
+          <p>Adobe Stock terminates accounts for metadata violations, not just bad images. The generator blocks every one of these before your CSV exists.</p>
+        </div>
+        <div class="rules">
+          <div class="rule"><div class="n">1</div><h3>No Artist Names</h3><p>Never name artists, designers, or write “in the style of …”. Style references imply copied work and trigger copyright review.</p></div>
+          <div class="rule"><div class="n">2</div><h3>No Real People or Characters</h3><p>Never name celebrities, public figures, or copyrighted fictional characters. Describe people generically: “woman”, “businessman”, “child”.</p></div>
+          <div class="rule"><div class="n">3</div><h3>No Brands or Trademarks</h3><p>No company names, product names, logos, or trademarked buildings and locations — in titles or keywords. Trademarked terms are a common cause of rejection.</p></div>
+          <div class="rule"><div class="n">4</div><h3>No News or Events</h3><p>Never suggest the image shows a real, newsworthy event. AI images are illustrations of concepts, not documentary evidence.</p></div>
+          <div class="rule"><div class="n">5</div><h3>No Technical Jargon</h3><p>No camera settings, lens data or software terms as keywords. Buyers search for subjects and concepts, not “85mm f1.8”.</p></div>
+        </div>
+      </section>
+
+      <!-- ===== Guidelines ===== -->
+      <section class="block" id="guidelines">
+        <div class="sec-head">
+          <div class="badges" style="margin:0 0 14px"><span class="badge g">✦ FREE FOREVER</span><span class="badge b">✦ AI POWERED</span><span class="badge p">✦ MULTI-PLATFORM READY</span><span class="badge a">✦ CSV BATCH UPLOAD</span></div>
+          <h2>Microstock SEO Science &amp; Submission Guidelines</h2>
+          <p>High-quality images only earn when buyers can find them. This is a plain-English summary of the Adobe Stock rules this tool is built around — always confirm against Adobe's current contributor guidance before submitting.</p>
+        </div>
+        <div class="card" style="padding:22px">
+          <h3 style="font-size:16px">Adobe Stock Rules &amp; Regulations</h3>
+          <p style="color:var(--ink2);font-size:13.5px;margin:6px 0 16px"><b style="color:var(--green)">Key recommendation:</b> match your title's core concepts with your top keywords, and always declare AI-generated content explicitly.</p>
+          <div class="grid2">
+            <div class="side-card" style="margin:0"><span class="t">TITLE RULE</span><p>Keep titles between 5 and 70 characters for this CSV workflow. Plain description, most important subject first, <b>no commas</b> and no keyword stuffing.</p></div>
+            <div class="side-card" style="margin:0"><span class="t">KEYWORDS RULE</span><p>Maximum 50 keywords. The <b>first 5 are weighted most heavily</b> by Adobe's search index — they must be the direct subject of the image.</p></div>
+            <div class="side-card" style="margin:0"><span class="t">GENERATIVE AI DISCLOSURE</span><p>You <b>must</b> tick “Created using generative AI tools” during submission. Failing to disclose AI content leads to rejection or account suspension.</p></div>
+            <div class="side-card" style="margin:0"><span class="t">RELEASES</span><p>A model release is required for any recognisable real person and a property release for private property. For AI people, never attach a release you do not actually hold.</p></div>
+            <div class="side-card" style="margin:0"><span class="t">SPAM FILTERS</span><p>Do not repeat variations of one word (“sunset, sunrise, sun setting”). Duplicates and near-duplicates lower ranking and can flag the whole batch.</p></div>
+            <div class="side-card" style="margin:0"><span class="t">CATEGORY</span><p>One number from 1 to 21 per file. Pick the most specific category — a business portrait is 3 (Business) or 13 (People), never a guess.</p></div>
+          </div>
+        </div>
+
+        <div class="queue-head" style="margin-top:30px"><h2 style="font-size:19px">Adobe Stock Category Reference (1–21)</h2></div>
+        <div class="cat-cols">
+          <div>
+            <table class="cat-table"><thead><tr><th>#</th><th>Category</th></tr></thead><tbody>
+              <tr><td>1</td><td>Animals</td></tr>
+              <tr><td>2</td><td>Buildings and Architecture</td></tr>
+              <tr><td>3</td><td>Business</td></tr>
+              <tr><td>4</td><td>Drinks</td></tr>
+              <tr><td>5</td><td>The Environment</td></tr>
+              <tr><td>6</td><td>States of Mind</td></tr>
+              <tr><td>7</td><td>Food</td></tr>
+              <tr><td>8</td><td>Graphic Resources</td></tr>
+              <tr><td>9</td><td>Hobbies and Leisure</td></tr>
+              <tr><td>10</td><td>Industry</td></tr>
+              <tr><td>11</td><td>Landscapes</td></tr>
+            </tbody></table>
+          </div>
+          <div>
+            <table class="cat-table"><thead><tr><th>#</th><th>Category</th></tr></thead><tbody>
+              <tr><td>12</td><td>Lifestyle</td></tr>
+              <tr><td>13</td><td>People</td></tr>
+              <tr><td>14</td><td>Plants and Flowers</td></tr>
+              <tr><td>15</td><td>Culture and Religion</td></tr>
+              <tr><td>16</td><td>Science</td></tr>
+              <tr><td>17</td><td>Social Issues</td></tr>
+              <tr><td>18</td><td>Sports</td></tr>
+              <tr><td>19</td><td>Technology</td></tr>
+              <tr><td>20</td><td>Transport</td></tr>
+              <tr><td>21</td><td>Travel</td></tr>
+            </tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Workflow ===== -->
+      <section class="block">
+        <div class="sec-head"><h2>How the Safe Metadata Workflow Works</h2><p>From raw AI image to an import-ready, policy-checked CSV in four steps.</p></div>
+        <div class="steps">
+          <div class="step"><div class="num">01</div><h3>Drop Your AI Images</h3><p>Drag and drop JPG, PNG, WEBP or GIF files into the workspace. Files stay on your device — previews are generated locally in your browser.</p></div>
+          <div class="step"><div class="num">02</div><h3>It Reads the Image For You</h3><p>Every image is analysed automatically — the site's server key covers your first 10 generations free, then your own saved key takes over. Same single Generate button either way.</p></div>
+          <div class="step"><div class="num">03</div><h3>Review &amp; Edit</h3><p>Check the generated title, edit the keywords, and confirm the category. Read the Safety Audit on every card.</p></div>
+          <div class="step"><div class="num">04</div><h3>Download — Single or Batch</h3><p>Grab one file's own CSV from its card, or export the full batch as the exact five-column Adobe template and import it in the contributor portal — then tick the generative AI checkbox per file.</p></div>
+        </div>
+      </section>
+
+      <!-- ===== Pro tips ===== -->
+      <section class="block">
+        <div class="sec-head"><h2>Six Keys to Metadata That Sells — Safely</h2><p>The habits top contributors use, minus everything that gets accounts banned.</p></div>
+        <div class="tips">
+          <div class="tip"><small>TIP 01</small><h3>First 5 Keywords Rule</h3><p>Arrange tags by importance. Your first five keywords are treated as the direct subject matter — spend them on what is actually in the image.</p></div>
+          <div class="tip"><small>TIP 02</small><h3>Avoid Brand Trademarks</h3><p>Never use trademarked company or product names in titles or keywords. Describe the object generically instead: “smartphone”, not a brand name.</p></div>
+          <div class="tip"><small>TIP 03</small><h3>Add Mood &amp; Concepts</h3><p>Buyers search feelings as well as objects. Safe conceptual terms like “teamwork”, “calm” or “innovation” lift click-through without any policy risk.</p></div>
+          <div class="tip"><small>TIP 04</small><h3>Describe Style &amp; Medium</h3><p>“Watercolor illustration”, “3d render” or “flat vector” are safe, generic medium terms — unlike naming the artist whose style it resembles.</p></div>
+          <div class="tip"><small>TIP 05</small><h3>Only Dominant Colours</h3><p>Tag colours that genuinely dominate the composition. Tagging every minor accent dilutes relevance and looks like keyword stuffing.</p></div>
+          <div class="tip"><small>TIP 06</small><h3>Think Like a Buyer</h3><p>Add honest use-case terms — “website banner”, “presentation background”, “social media post” — only when the image truly fits that use.</p></div>
+        </div>
+      </section>
+
+      <!-- ===== Trending keywords ===== -->
+      <section class="block">
+        <div class="sec-head"><h2>High-Conversion Keyword Themes for 2026</h2><p>Generic, policy-safe keyword groups used by top contributors — no brands, people or places.</p></div>
+        <div class="kw-themes">
+          <div class="theme"><h3>Future Tech &amp; AI Trends</h3><div class="taggroup"><span>generative ai</span><span>neural networks</span><span>robotics</span><span>cybersecurity</span><span>quantum computing</span><span>data science</span><span>digital innovation</span></div></div>
+          <div class="theme"><h3>Sustainability &amp; Clean Energy</h3><div class="taggroup"><span>green energy</span><span>solar power</span><span>eco friendly</span><span>zero waste</span><span>climate action</span><span>organic farming</span><span>electric vehicle concept</span></div></div>
+          <div class="theme"><h3>Modern Work &amp; Wellness</h3><div class="taggroup"><span>remote work</span><span>mindfulness meditation</span><span>workspace setup</span><span>digital nomad</span><span>healthy habits</span><span>mental balance</span><span>home office</span></div></div>
+        </div>
+      </section>
+
+      <!-- ===== FAQ ===== -->
+      <section class="block" id="faq">
+        <div class="sec-head"><h2>Frequently Asked Questions</h2><p>Straight answers on the Adobe Stock CSV, the safety rules and this generator.</p></div>
+        <details class="faq"><summary>What exact CSV format does Adobe Stock accept?</summary><div class="a">Five columns in this order: Filename, Title, Keywords, Category, Releases. The filename must match your uploaded file exactly (including .jpg or .png) and stay within 30 characters. Keywords go in one double-quoted, comma-separated field. This generator builds exactly that structure.</div></details>
+        <details class="faq"><summary>Why is the title limited to 70 characters with no commas?</summary><div class="a">Long titles get truncated in search results, and a comma inside an unquoted title field splits the CSV row into the wrong columns, corrupting the import. Keeping titles plain, short and comma-free is the beginner-proof safe setting used by this tool.</div></details>
+        <details class="faq"><summary>Do I still need to tick the generative AI checkbox if the CSV is correct?</summary><div class="a">Yes — always. The CSV carries metadata only. In the Adobe contributor portal you must tick “Created using generative AI tools” for every AI-generated file. Skipping disclosure is one of the fastest ways to lose an account.</div></details>
+        <details class="faq"><summary>Why is the Releases column empty?</summary><div class="a">A release name belongs in that column only when you hold a real signed model or property release for a recognisable person or private property in the image. AI-generated people are not real models, so inventing a release is a policy violation. Empty is the honest, safe default.</div></details>
+        <details class="faq"><summary>What happens if a brand name slips into my metadata?</summary><div class="a">The Safety Shield scans the generated title and every keyword against blocklists for brands, artist names, celebrities, copyrighted characters, news terms and technical jargon. Matches are stripped during generation and flagged again in each card's Safety Audit before you download.</div></details>
+        <details class="faq"><summary>Are my images uploaded to a server?</summary><div class="a">When you generate, the picture is resized in your browser and sent to be read by Gemini — through this site's server for your free generations, or directly to Google when you use your own saved key. Your own key is never sent to this server, and nothing else about your files is stored.</div></details>
+        <details class="faq"><summary>How do the 10 free generations work?</summary><div class="a">Every visitor gets 10 free image generations on the site's server key — no signup, no key, nothing to set up. The badge at the top shows how many you have left; the counter is kept on the server, so it cannot be reset from the browser. When they run out, add your own free Google AI Studio key in the sidebar and generation continues on your key with no site limit (Google's own free-tier limits still apply).</div></details>
+        <details class="faq"><summary>Is the Gemini key free, and where is it stored?</summary><div class="a">Yes — Google AI Studio gives you a free API key with a free usage tier, and this tool only ever uses that key. Once you save your key it stays saved: it lives only in this browser's local storage on this device, is filled in automatically on every visit, and is sent only to Google with each request. Use the Remove button in the Gemini panel to delete it at any time.</div></details>
+        <details class="faq"><summary>How do I know which key produced a row?</summary><div class="a">Every generated card carries a small badge: FREE means the row was produced with the site's server key and counted against your 10 free generations; YOUR KEY means your own saved Gemini key was used and the free quota was untouched.</div></details>
+        <details class="faq"><summary>Can I upload and download a single file, or only batches?</summary><div class="a">Both. In the upload workspace, the Single button adds one image and the Batch button adds many at once — drag and drop accepts either. Downloads work both ways too: every file card has its own download button that saves a one-row CSV for just that file (named after it, e.g. my-photo-metadata.csv), and the export panel's Download Batch CSV saves one file containing every generated row.</div></details>
+      </section>
+
+      <footer>
+        <span>AI Stock Metadata Generator — Safe Adobe Stock CSV</span>
+        <span>Always review metadata before submitting. Rules summarised from Adobe Stock contributor guidance.</span>
+      </footer>
     </div>
-
-    <div class="panel">
-      <h2>How to use</h2>
-      <ol class="howto">
-        <li><strong>Free first:</strong> you get 10 free generations on the site's server key — the badge at the top shows how many are left.</li>
-        <li><strong>Your own key:</strong> when the free ones run out (or anytime), paste your free Google AI Studio key on the left. It stays in your browser and does not use the free quota.</li>
-        <li><strong>Upload:</strong> a single file, or a whole batch at once.</li>
-        <li><strong>Generate:</strong> one card at a time, or Generate All.</li>
-        <li><strong>Check the Safety Audit</strong> on each card, edit anything you like.</li>
-        <li><strong>Download:</strong> one file's CSV from its card, or the full batch CSV. Then tick “Created using generative AI tools” in the Adobe portal when you submit.</li>
-      </ol>
-    </div>
-
-  </section>
-</main>
-
-<footer class="footer">AI Stock Metadata Generator — Safe Adobe Stock CSV</footer>
+  </div>
+</div>
 
 <!-- ============================ Guided tour ============================ -->
 <div id="tourOverlay" class="tour-overlay" hidden>
