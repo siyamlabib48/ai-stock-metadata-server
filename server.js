@@ -133,21 +133,38 @@ app.post('/api/generate', async (req, res) => {
   }
 
   try {
-    const result = USE_GROQ
-      ? await generateMetadataGroq({
+    let result;
+    if (USE_GROQ) {
+      try {
+        result = await generateMetadataGroq({
           imageBase64,
           mimeType,
           keywordCount,
           apiKey: GROQ_API_KEY,
           model: GROQ_MODEL,
-        })
-      : await generateMetadata({
+        });
+      } catch (groqErr) {
+        // Groq failed (e.g. its vision models are unavailable for this
+        // key) — fall back to Gemini so generation keeps working.
+        if (!GEMINI_API_KEY) throw groqErr;
+        console.warn(`Groq failed (${groqErr.message}); falling back to Gemini.`);
+        result = await generateMetadata({
           imageBase64,
           mimeType,
           keywordCount,
           apiKey: GEMINI_API_KEY,
           model: GEMINI_MODEL,
         });
+      }
+    } else {
+      result = await generateMetadata({
+        imageBase64,
+        mimeType,
+        keywordCount,
+        apiKey: GEMINI_API_KEY,
+        model: GEMINI_MODEL,
+      });
+    }
     // Count ONLY successful free generations.
     usage.increment(id);
     return res.json({ ...result, source: 'free-server', usage: usagePayload(id) });
