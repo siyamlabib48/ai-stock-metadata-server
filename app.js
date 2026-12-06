@@ -37,7 +37,7 @@ const BLOCKLIST = [
 ];
 
 const OWN_KEY_STORAGE = 'smg_own_gemini_key';
-const OWN_KEY_MODEL = 'gemini-2.0-flash'; // model used for direct own-key calls
+const OWN_KEY_MODEL = 'gemini-2.5-flash-lite'; // model used for direct own-key calls
 
 // ------------------------------------------------------------ state --------
 let items = []; // {id, file, name, url, title, keywords[], category, source, generated}
