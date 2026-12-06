@@ -20,10 +20,16 @@ const express = require('express');
 
 const { createUsageStore } = require('./lib/usage');
 const { generateMetadata } = require('./lib/gemini');
+const { generateMetadataGroq, DEFAULT_MODEL: GROQ_DEFAULT_MODEL } = require('./lib/groq');
 
 const PORT = parseInt(process.env.PORT, 10) || 3000;
 const FREE_LIMIT = parseInt(process.env.FREE_LIMIT, 10) || 10;
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
+const GROQ_MODEL = process.env.GROQ_MODEL || GROQ_DEFAULT_MODEL;
+// Provider choice: Groq (fast, free tier) wins when its key is set;
+// otherwise fall back to Gemini.
+const USE_GROQ = !!GROQ_API_KEY;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 
 const usage = createUsageStore(process.env.DATA_FILE);
@@ -99,9 +105,9 @@ app.get('/api/usage', (req, res) => {
 app.post('/api/generate', async (req, res) => {
   const id = visitorId(req, res);
 
-  if (!GEMINI_API_KEY) {
+  if (!GEMINI_API_KEY && !GROQ_API_KEY) {
     return res.status(503).json({
-      error: 'Server key not configured. The site owner needs to set GEMINI_API_KEY on the server. You can still add your own free Gemini key in the page and generate without the free quota.',
+      error: 'Server key not configured. The site owner needs to set GEMINI_API_KEY or GROQ_API_KEY on the server. You can still add your own free Gemini key in the page and generate without the free quota.',
     });
   }
 
@@ -127,13 +133,21 @@ app.post('/api/generate', async (req, res) => {
   }
 
   try {
-    const result = await generateMetadata({
-      imageBase64,
-      mimeType,
-      keywordCount,
-      apiKey: GEMINI_API_KEY,
-      model: GEMINI_MODEL,
-    });
+    const result = USE_GROQ
+      ? await generateMetadataGroq({
+          imageBase64,
+          mimeType,
+          keywordCount,
+          apiKey: GROQ_API_KEY,
+          model: GROQ_MODEL,
+        })
+      : await generateMetadata({
+          imageBase64,
+          mimeType,
+          keywordCount,
+          apiKey: GEMINI_API_KEY,
+          model: GEMINI_MODEL,
+        });
     // Count ONLY successful free generations.
     usage.increment(id);
     return res.json({ ...result, source: 'free-server', usage: usagePayload(id) });
@@ -150,7 +164,10 @@ app.get('*', (req, res, next) => {
 
 app.listen(PORT, () => {
   console.log(`AI Stock Metadata Generator running on port ${PORT}`);
-  console.log(`Free limit: ${FREE_LIMIT} per visitor | Model: ${GEMINI_MODEL}`);
+  console.log(USE_GROQ
+    ? `Free limit: ${FREE_LIMIT} per visitor | Provider: Groq | Model: ${GROQ_MODEL}`
+    : `Free limit: ${FREE_LIMIT} per visitor | Provider: Gemini | Model: ${GEMINI_MODEL}`);
+  console.log(GROQ_API_KEY ? 'Server Groq key: configured' : 'Server Groq key: not set');
   console.log(GEMINI_API_KEY
     ? 'Server Gemini key: configured'
     : 'Server Gemini key: NOT configured (free generation disabled, own-key mode still works)');
