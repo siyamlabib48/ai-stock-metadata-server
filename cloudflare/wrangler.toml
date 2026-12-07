@@ -1,0 +1,18 @@
+name = "ai-stock-metadata"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# Plain variables (the API key is a SECRET — set it in the Cloudflare
+# dashboard under Settings → Variables and Secrets, never here).
+[vars]
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+FREE_LIMIT = "20"
+CORS_ORIGIN = "https://siyamlabib48.github.io"
+
+# Usage counter storage. Create the namespace in the dashboard
+# (Storage & Databases → KV → Create namespace, name "smg-usage"),
+# then bind it to this Worker as USAGE (Settings → Bindings).
+# Until KV is bound, the Worker falls back to in-memory counting.
+# [[kv_namespaces]]
+# binding = "USAGE"
+# id = "<kv-namespace-id>"
