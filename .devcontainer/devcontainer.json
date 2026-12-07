@@ -1,0 +1,8 @@
+{
+  "name": "ai-stock-metadata-server",
+  "postStartCommand": "nohup node server.js > server.log 2>&1 &",
+  "forwardPorts": [4000],
+  "portsAttributes": {
+    "4000": { "label": "AI Stock Metadata API", "visibility": "public" }
+  }
+}
