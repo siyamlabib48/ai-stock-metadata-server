@@ -91,9 +91,9 @@ function ownKey() {
 
 // ------------------------------------------------------------ usage --------
 // When the frontend is hosted on GitHub Pages, the API lives on the
-// Codespace backend — call it cross-origin (with the visitor cookie).
+// Cloudflare Worker — call it cross-origin (with the visitor cookie).
 const API_BASE = location.hostname.endsWith('github.io')
-  ? 'https://vigilant-waffle-gxpw9jq9wr793vr99-4000.app.github.dev'
+  ? 'https://ai-stock-metadata.siyamlabib48.workers.dev'
   : '';
 
 async function refreshUsage() {
