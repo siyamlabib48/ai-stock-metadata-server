@@ -37,7 +37,8 @@ const BLOCKLIST = [
 ];
 
 const OWN_KEY_STORAGE = 'smg_own_gemini_key';
-const OWN_KEY_MODEL = 'gemini-flash-latest'; // model used for direct own-key calls
+const OWN_KEY_MODEL = 'gemini-3.5-flash-lite'; // primary model for direct own-key calls
+const OWN_KEY_FALLBACK_MODEL = 'gemini-flash-latest'; // used only if the primary model is unavailable for a key
 
 // ------------------------------------------------------------ state --------
 let items = []; // {id, file, name, url, title, keywords[], category, source, generated}
@@ -147,18 +148,35 @@ function buildPrompt(keywordCount) {
 
 async function generateWithOwnKey(item, key) {
   const { base64, mimeType } = await prepareImage(item.file);
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${OWN_KEY_MODEL}:generateContent`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: buildPrompt(els.kwCount.value) }, { inline_data: { mime_type: mimeType, data: base64 } }] }],
-        generationConfig: { temperature: 0.4, responseMimeType: 'application/json' },
-      }),
+  const body = JSON.stringify({
+    contents: [{ parts: [{ text: buildPrompt(els.kwCount.value) }, { inline_data: { mime_type: mimeType, data: base64 } }] }],
+    generationConfig: { temperature: 0.4, responseMimeType: 'application/json' },
+  });
+  // Try the fast primary model first; if this key cannot use it (HTTP 404),
+  // fall back to the alias model. HTTP 503 means Google's free tier is
+  // overloaded (NOT a key problem) — retry a few times before giving up.
+  const models = [OWN_KEY_MODEL, OWN_KEY_FALLBACK_MODEL];
+  let res = null;
+  for (let m = 0; m < models.length; m++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${models[m]}:generateContent`,
+        { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body }
+      );
+      if (res.ok) break;
+      if (res.status === 404 && m < models.length - 1) break; // try fallback model
+      if (res.status === 503 && attempt < 2) { await new Promise((r) => setTimeout(r, 4000 * (attempt + 1))); continue; }
+      break;
     }
-  );
-  if (!res.ok) throw new Error(`Your key was rejected by Google (HTTP ${res.status}). Check the key and try again.`);
+    if (res.ok) break;
+    if (res.status !== 404) break; // only a 404 moves on to the fallback model
+  }
+  if (!res.ok) {
+    if (res.status === 503) throw new Error('Google\'s free servers are overloaded right now (HTTP 503) — this is not a problem with your key. Wait a minute and try again.');
+    if (res.status === 429) throw new Error('Your key has hit Google\'s free rate limit (HTTP 429). Wait a minute and try again.');
+    if (res.status === 400 || res.status === 403) throw new Error(`Your key was rejected by Google (HTTP ${res.status}). Check the key and try again.`);
+    throw new Error(`Google returned an error (HTTP ${res.status}). Please try again.`);
+  }
   const data = await res.json();
   const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
   const parsed = JSON.parse(text.replace(/```json/gi, '').replace(/```/g, '').trim());
